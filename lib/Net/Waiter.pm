@@ -12,7 +12,6 @@ package Net::Waiter;
 use strict;
 use POSIX ":sys_wait_h";
 use IO::Socket::INET;
-use Sys::SigAction qw( set_sig_handler );
 use IPC::Shareable;
 use Data::Dumper;
 
@@ -108,8 +107,8 @@ sub run
   my %sock_opts;
   if( $self->ssl_in_use() )
     {
-    my %sock_opts = %{ $self->{ 'SSL_OPTS' } };
-    $sock_opts{ 'SSL_error_trap'  } = sub { shift; $self->on_ssl_error( shift() ); },
+    %sock_opts = %{ $self->{ 'SSL_OPTS' } };
+    $sock_opts{ 'SSL_error_trap'  } = sub { shift; $self->on_ssl_error( shift() ); };
     $sock_pkg = 'IO::Socket::SSL';
     }
   else
@@ -264,7 +263,7 @@ sub __run_forking
       $self->{ 'KID_PIDS' }{ $pid } = 1;
       $self->on_fork_ok( $pid );
       $client_socket->close();
-      next;
+      return;
       }
     }
   # --------- kid here ---------
@@ -677,7 +676,7 @@ sub __sig_hup
   my $self = shift;
 
   $self->on_sig_hup();
-  $SIG{ 'HUP ' } = sub { $self->__sig_hup();   };
+  $SIG{ 'HUP' } = sub { $self->__sig_hup();   };
 }
 
 sub __sig_usr1
@@ -1120,7 +1119,6 @@ core modules are in use:
     * IO::Socket::INET
     * POSIX ":sys_wait_h";
     * IO::Socket::INET;
-    * Sys::SigAction qw( set_sig_handler );
     * IPC::Shareable;
     * Data::Dumper;
 
