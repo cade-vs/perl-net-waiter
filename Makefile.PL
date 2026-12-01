@@ -4,6 +4,12 @@ WriteMakefile(
 
   NAME            => 'Net::Waiter',
   VERSION_FROM    => 'lib/Net/Waiter.pm',
+  ABSTRACT_FROM   => 'lib/Net/Waiter.pm',
+  AUTHOR          => 'Vladi Belperchinov-Shabanski "Cade" <cade@cpan.org>',
+  LICENSE         => 'gpl_2',
+  PREREQ_PM       => {
+                     'Data::Tools::Process::ForkPool' => '1.61',
+                     },
   META_MERGE      => {
                      'meta-spec'     => { 
                                         version => 2 

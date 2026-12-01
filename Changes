@@ -1,5 +1,100 @@
 Revision history for Perl extension Net::Waiter
 
+1.30  2026-12-01
+
+    1. now uses Data::Tools::Process::ForkPool as process backend: kids are
+       forked and reaped by the fork pool (own process group per server).
+       IPC changed from shared memory (IPC::Shareable) to socket pairs: kids
+       report busy/idle state over socket pairs, no more locks, lock
+       failure recovery, or segments left behind when the server is killed.
+       requires Data::Tools::Process 1.61 (Data-Tools-Process package).
+
+    2. on_sig_child( $pid, $wait_status ) is called from the main loop when
+       the kid is reaped, not from the SIGCHLD handler. the server process
+       must not fork or reap on its own, see NOTES.
+
+    3. a kid which dies in the hooks (on_process() etc.) logs the error and
+       exits with 255, it does not leave run() inside the kid anymore.
+       failed fork() logs an error instead of die.
+
+    4. preforked kids exit when the server process is gone (killed,
+       crashed), checked before each accept wait. before, they kept
+       accepting connections forever.
+
+    5. removed total busy count stat (STAT BUSY_COUNT).
+
+    6. fixed SSL options (SSL_cert_file, etc.) never passed to
+       IO::Socket::SSL, they were set into a shadowed local hash.
+
+    7. fixed HUP signal handler reinstall (wrong 'HUP ' key).
+
+    8. forking server parent returns from the accept handler with return,
+       not next (exiting subroutine via next).
+
+    9. removed unused Sys::SigAction.
+
+   10. kids do not send RTMIN/RTMAX signals to the server anymore, busy/idle
+       states are read on each main loop tick. they caused false
+       on_forking_idle() calls in forking mode.
+
+   11. preforking server main loop sleep is interrupted by SIGCHLD (empty
+       handler, kids are reaped by the fork pool), exited kids are replaced
+       at once.
+
+   12. fixed on_accept_error() never called. it now gets the error message,
+       accept lost to another preforked kid is not reported.
+
+   13. get_busy_kids_count() and get_kids_count() return undef in kids,
+       only the server process knows the counts.
+
+   14. docs: on_process() return value in PREFORK mode (false exits the
+       preforked kid), NOFORK mode, prefork pool growth and idle exit,
+       when on_sig_child() is called, server SIGCHLD handler, added docs for
+       get_kids_count(), get_parent_pid(), stop_all_kids(), im_busy(),
+       im_idle(), socket_can_read(), socket_can_write(), on_server_begin(),
+       on_sig_hup(), on_child_sig_hup(), license section. fixed misplaced
+       and typo texts.
+
+   15. added PREREQ_PM, LICENSE (GPLv2), t/ tests (options, getters,
+       NOFORK server, no fork) and tt/ tests (forking and preforking
+       servers, run by hand).
+
+   16. NOFORK mode does not run kid setup inside the server process anymore,
+       after the first connection the server turned into a kid (is_child()
+       true, kid signal handlers, SIGCHLD ignored, no server socket).
+
+   17. fixed negative PREFORK not setting MAXFORK when MAXFORK is not given.
+
+   18. forking mode kids close the listen socket, a restarted server could
+       not bind the port while a kid of the killed server was running.
+
+   19. run() can be called again on the same object after the main loop was
+       broken.
+
+   20. signal handlers set by run() are local, the caller's ones are restored
+       when run() returns. removed needless handler reinstall on each signal.
+
+   21. get_server_socket() returns undef after run(), get_client_socket()
+       returns undef in the forking server process and in NOFORK server
+       between connections, no closed sockets are kept.
+
+   22. $Data::Dumper::Terse is set only locally for debug output, not for
+       the whole program.
+
+   23. docs: on_close() is also called on fork failure, signal handlers of
+       run(), added ABSTRACT and AUTHOR to Makefile.PL.
+
+   24. SSL: the SSL handshake is done by the process which handles the
+       connection (forked, preforked or NOFORK server process) with
+       SSL_startHandshake => 0 and accept_SSL(), limited to TIMEOUT
+       seconds, not by accept(). in forking mode a client which connected
+       and sent nothing blocked the whole server, and the server's close of
+       its socket copy sent SSL shutdown over the connection used by the
+       kid. in PREFORK mode such client held a preforked kid forever.
+       on_accept_ok() and on_maxforked() get socket before the handshake.
+       handshake timeout calls on_ssl_error(). handshake errors are not
+       reported twice (on_ssl_error() and on_accept_error()) anymore.
+
 1.19  2025-04-09
 
     1. added exit info on sigchild handlers.

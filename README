@@ -14,10 +14,15 @@ To install this module type the following:
 
 DEPENDENCIES
 
-Net::Waiter does not use libraries other than core perl.
+Net::Waiter requires:
+
+   Data::Tools::Process 1.61 (Data-Tools-Process package, which also
+   requires Net-Tools and Exception-Sink)
+
+IO::Socket::SSL is needed only when SSL is used.
 
 COPYRIGHT AND LICENCE
 
 See `COPYING' file for full GPL license text.
 
-Copyright (C) 2015 Vladi Belperchinov-Shabanski <cade@cpan.org> <cade@bis.bg>
+Copyright (C) 2015-2026 Vladi Belperchinov-Shabanski <cade@cpan.org> <cade@bis.bg>

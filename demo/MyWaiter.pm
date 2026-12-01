@@ -20,7 +20,7 @@ sub on_listen_ok
 
 sub on_accept_error
 {
-  dump_args( @_, $! );
+  dump_args( @_ );
 }
 
 sub on_accept_ok
@@ -46,6 +46,7 @@ sub on_process
 #  sleep 1;
   print $sock "HTTP/1.0 200 OK\ncontent-type: text/plain\ncontent-length: $clen\n\n$body";
   #return sleep rand 3;
+  return 1; # true keeps preforked kid running
 }
 
 sub on_close
